@@ -316,10 +316,19 @@ async def prepare_lobby(app: App, user_ids=(1, 2, 3, 4)) -> None:
     app.reset()
 
 
-def test_startgame_requires_owner_and_configured_group(app, monkeypatch):
+def test_startgame_and_status_work_in_any_group(app, monkeypatch):
     patch_roles(
         monkeypatch,
-        {1: roles.CHEATER, 2: roles.POLEMIC, 3: roles.HONEST, 4: roles.HONEST},
+        {
+            1: roles.CHEATER,
+            2: roles.POLEMIC,
+            3: roles.HONEST,
+            4: roles.HONEST,
+            11: roles.CHEATER,
+            12: roles.POLEMIC,
+            13: roles.HONEST,
+            14: roles.HONEST,
+        },
     )
 
     async def scenario():
@@ -330,21 +339,23 @@ def test_startgame_requires_owner_and_configured_group(app, monkeypatch):
         assert "владел" in (app.last_answer().text or "")
         assert db.fetch_active_game_by_chat(app.conn, GROUP_ID) is None
 
-        # В другой группе запуск отклоняется.
+        # В каждой группе своё лобби; старый GROUP_CHAT_ID не ограничивает игру.
+        await app.group(OWNER_ID, "/newroom", chat_id=OTHER_GROUP_ID)
+        for user_id in (11, 12, 13, 14):
+            await app.press(user_id, "g:join", in_private=False, chat_id=OTHER_GROUP_ID)
         await app.press(
             OWNER_ID, "r:start", in_private=False, chat_id=OTHER_GROUP_ID
         )
-        assert "настроенной игровой группе" in (app.last_answer().text or "")
-        assert db.fetch_active_game_by_chat(app.conn, GROUP_ID) is None
+        assert db.fetch_active_game_by_chat(app.conn, OTHER_GROUP_ID) is not None
 
-        # Кнопка статуса доступна любому участнику настроенной группы.
+        # Статус доступен в любой группе с её собственным лобби/партией.
         await app.press(2, "g:status", in_private=False)
         assert "Открытая комната" in app.last_to(GROUP_ID)
 
         await app.press(
             OWNER_ID, "g:status", in_private=False, chat_id=OTHER_GROUP_ID
         )
-        assert "настроенной игровой группе" in (app.last_answer().text or "")
+        assert "Фаза" in app.last_to(OTHER_GROUP_ID) or "Ночь" in app.last_to(OTHER_GROUP_ID)
 
         # Завершение без активной партии сообщает об этом владельцу.
         await app.press(OWNER_ID, "r:end", in_private=False)
@@ -662,6 +673,7 @@ def test_start_menu_offers_buttons_and_pending_links(app):
     async def scenario():
         await app.private(OWNER_ID, "/start")
         assert set(app.buttons_for(OWNER_ID)) == {
+            "m:howto",
             "m:rules",
             "m:channel",
             "m:find",
@@ -669,6 +681,13 @@ def test_start_menu_offers_buttons_and_pending_links(app):
             "m:support",
             "m:group",
         }
+
+        await app.press(OWNER_ID, "m:howto")
+        howto = app.last_to(OWNER_ID)
+        assert "/newroom" in howto
+        assert "4 до 30 игроков" in howto
+        assert "любой группе" in howto
+        await app.press(OWNER_ID, "m:back")
 
         await app.press(OWNER_ID, "m:rules")
         assert "Выберите раздел" in app.last_to(OWNER_ID)

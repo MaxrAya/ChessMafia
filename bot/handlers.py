@@ -112,10 +112,6 @@ def _no_open_room_text(conn: sqlite3.Connection, chat_id: int) -> str:
     return get_text("public.room_not_found")
 
 
-def _configured_group(message: Message, config: Config) -> bool:
-    return config.group_chat_id is None or message.chat.id == config.group_chat_id
-
-
 async def _safe_answer(
     message: Message, text: str, reply_markup=None
 ) -> None:
@@ -203,24 +199,54 @@ class SupportAwaiting(Filter):
 
 
 def menu_keyboard() -> InlineKeyboardMarkup:
-    """Главное меню: короткий список, каждая кнопка — отдельный экран."""
+    """Главное меню с быстрым стартом и короткими разделами."""
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="📜 Правила и роли", callback_data="m:rules"
-                )
+                    text="🎮 Как начать", callback_data="m:howto", style="success"
+                ),
+                InlineKeyboardButton(
+                    text="📜 Правила и роли", callback_data="m:rules", style="primary"
+                ),
             ],
-            [InlineKeyboardButton(text="🎲 Найти игру", callback_data="m:find")],
-            [InlineKeyboardButton(text="🏆 Рейтинг", callback_data="m:elo")],
-            [InlineKeyboardButton(text="🛟 Поддержка", callback_data="m:support")],
             [
                 InlineKeyboardButton(
-                    text="📣 Канал", callback_data="m:channel"
+                    text="🎲 Найти игру", callback_data="m:find", style="primary"
                 ),
                 InlineKeyboardButton(
-                    text="👥 Группа", callback_data="m:group"
+                    text="🏆 Рейтинг", callback_data="m:elo", style="primary"
                 ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text="🛟 Поддержка", callback_data="m:support", style="primary"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="📣 Канал", callback_data="m:channel", style="primary"
+                ),
+                InlineKeyboardButton(
+                    text="👥 Группа", callback_data="m:group", style="primary"
+                ),
+            ],
+        ]
+    )
+
+
+def _howto_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="📜 Правила и роли", callback_data="m:rules", style="primary"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="◀️ В главное меню", callback_data="m:back", style="primary"
+                )
             ],
         ]
     )
@@ -377,23 +403,27 @@ def _room_panel_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="🔓 Открыть", callback_data="r:open"),
-                InlineKeyboardButton(text="🔒 Закрыть", callback_data="r:close"),
+                InlineKeyboardButton(
+                    text="🔓 Открыть", callback_data="r:open", style="success"
+                ),
+                InlineKeyboardButton(
+                    text="🔒 Закрыть", callback_data="r:close", style="danger"
+                ),
             ],
             [
                 InlineKeyboardButton(
                     text="👥 Участники", callback_data="r:members"
                 ),
                 InlineKeyboardButton(
-                    text="🗑 Удалить игрока", callback_data="r:kick"
+                    text="🗑 Удалить игрока", callback_data="r:kick", style="danger"
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    text="▶️ Запустить", callback_data="r:start"
+                    text="▶️ Запустить", callback_data="r:start", style="success"
                 ),
                 InlineKeyboardButton(
-                    text="⏹ Завершить", callback_data="r:end"
+                    text="⏹ Завершить", callback_data="r:end", style="danger"
                 ),
             ],
             [
@@ -414,8 +444,16 @@ def _room_lobby_keyboard() -> InlineKeyboardMarkup:
     """Кнопки на сообщении комнаты: вступить, статус, управление для админа."""
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="▶️ Вступить", callback_data="g:join")],
-            [InlineKeyboardButton(text="📊 Статус", callback_data="g:status")],
+            [
+                InlineKeyboardButton(
+                    text="▶️ Вступить", callback_data="g:join", style="success"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="📊 Статус", callback_data="g:status", style="primary"
+                )
+            ],
             [
                 InlineKeyboardButton(
                     text="⚙️ Управление", callback_data="r:panel"
@@ -486,9 +524,6 @@ def create_router() -> Router:
         conn: sqlite3.Connection,
         config: Config,
     ) -> None:
-        if not _configured_group(message, config):
-            await _safe_answer(message, get_text("public.wrong_group"))
-            return
         if not await _can_manage(message, config):
             await _safe_answer(message, get_text("public.manage_denied"))
             return
@@ -524,7 +559,6 @@ def create_router() -> Router:
     async def on_group_button(
         callback: CallbackQuery,
         conn: sqlite3.Connection,
-        config: Config,
         runtime: GameRuntime | None = None,
     ) -> None:
         if callback.message is None or callback.message.chat.type not in (
@@ -538,24 +572,8 @@ def create_router() -> Router:
         data = callback.data or ""
         chat_id = callback.message.chat.id
         user = callback.from_user
-        wrong_group = (
-            config.group_chat_id is not None and chat_id != config.group_chat_id
-        )
 
         if data == "g:join":
-            if wrong_group:
-                # Участник другой активной комнаты/партии получает точную
-                # причину отказа, остальные — сообщение о неверной группе.
-                in_other = (
-                    db.fetch_active_room_for_user(conn, user.id, rooms.STATUS_OPEN)
-                    is not None
-                    or db.fetch_active_game_for_user(conn, user.id) is not None
-                )
-                key = "public.join_other_room" if in_other else "public.wrong_group"
-                await _safe_callback_answer(
-                    callback, get_text(key), alert=True
-                )
-                return
             room = rooms.find_open_room(conn, chat_id)
             if room is None:
                 await _safe_callback_answer(
@@ -584,11 +602,6 @@ def create_router() -> Router:
             return
 
         if data == "g:status":
-            if wrong_group:
-                await _safe_callback_answer(
-                    callback, get_text("public.wrong_group"), alert=True
-                )
-                return
             if runtime is None:
                 text = get_text("public.status_failed")
             else:
@@ -603,11 +616,6 @@ def create_router() -> Router:
 
         if data == "g:again":
             # «Сыграть ещё раз» с итогового сообщения: лобби открывается снова.
-            if wrong_group:
-                await _safe_callback_answer(
-                    callback, get_text("public.wrong_group"), alert=True
-                )
-                return
             if db.has_active_game_in_chat(conn, chat_id):
                 await _safe_callback_answer(
                     callback, get_text("public.game_already_active"), alert=True
@@ -811,6 +819,7 @@ def create_router() -> Router:
             return
         data = callback.data or ""
         known = data in (
+            "m:howto",
             "m:rules",
             "m:channel",
             "m:group",
@@ -831,6 +840,13 @@ def create_router() -> Router:
                 callback,
                 get_text("private.rules_menu"),
                 _rules_keyboard(),
+            )
+            return
+        if data == "m:howto":
+            await _menu_edit(
+                callback,
+                get_text("private.howto"),
+                _howto_keyboard(),
             )
             return
         if data.startswith("m:rule:"):
@@ -1264,15 +1280,6 @@ def create_router() -> Router:
                     get_text("public.room_kicked").format(name=label),
                 )
                 return
-            if data in ("r:start", "r:end", "r:end:yes"):
-                if (
-                    config.group_chat_id is not None
-                    and chat_id != config.group_chat_id
-                ):
-                    await _safe_callback_answer(
-                        callback, get_text("public.wrong_group"), alert=True
-                    )
-                    return
             if data == "r:start":
                 await _safe_callback_answer(callback)
                 if runtime is None:

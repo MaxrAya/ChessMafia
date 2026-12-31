@@ -316,6 +316,7 @@ def test_start_private_sends_welcome(app):
         for button in row
     ]
     assert labels == [
+        "🎮 Как начать",
         "📜 Правила и роли",
         "🎲 Найти игру",
         "🏆 Рейтинг",
@@ -345,10 +346,11 @@ def test_start_ignored_in_group(app):
 # --- /newroom ---------------------------------------------------------------
 
 
-def test_unbound_bot_works_in_any_group(app):
+def test_bot_works_in_any_group_even_with_legacy_group_setting(app):
     app.dp["config"] = Config(
         bot_token=BOT_TOKEN,
         owner_user_id=OWNER_ID,
+        group_chat_id=GROUP_ID,
     )
 
     app.group(OWNER_ID, "/newroom", chat_id=OTHER_GROUP_ID)
@@ -361,7 +363,7 @@ def test_newroom_creates_open_room_in_lobby(app):
 
     texts = app.texts()
     assert len(texts) == 1
-    assert "Комната создана" in texts[0] or "Новая партия ждёт" in texts[0]
+    assert "Комната создана" in texts[0] or "Лобби открыто" in texts[0]
     room = rooms.find_open_room(app.conn, GROUP_ID)
     assert room is not None
     assert room.status == rooms.STATUS_OPEN
@@ -372,11 +374,13 @@ def test_newroom_sends_lobby_buttons_not_commands(app):
     app.group(OWNER_ID, "/newroom")
 
     buttons = {
-        button.callback_data
+        button.callback_data: button
         for row in app.session.sent[0].reply_markup.inline_keyboard
         for button in row
     }
-    assert buttons == {"g:join", "g:status", "r:panel"}
+    assert set(buttons) == {"g:join", "g:status", "r:panel"}
+    assert buttons["g:join"].style == "success"
+    assert buttons["g:status"].style == "primary"
 
 
 def test_newroom_repeated_returns_error_and_keeps_single_room(app):
@@ -607,7 +611,7 @@ def test_closed_room_allows_creating_new_room_in_same_group(app):
 
     texts = app.texts()
     assert len(texts) == 1
-    assert "Комната создана" in texts[0] or "Новая партия ждёт" in texts[0]
+    assert "Комната создана" in texts[0] or "Лобби открыто" in texts[0]
     new = rooms.find_open_room(app.conn, GROUP_ID)
     assert new is not None
     assert new.id != old.id

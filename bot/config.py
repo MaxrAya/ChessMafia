@@ -15,6 +15,7 @@ DEFAULT_DAY_DURATION = 120
 class Config:
     bot_token: str
     owner_user_id: int
+    # Kept for older callers; group restriction is intentionally no longer used.
     group_chat_id: int | None = None
     night_duration_seconds: int = DEFAULT_NIGHT_DURATION
     day_duration_seconds: int = DEFAULT_DAY_DURATION
@@ -69,10 +70,6 @@ def load_config(env_file: str | None = ".env") -> Config:
             _int_values("OWNER_USER_ID", os.environ["OWNER_USER_ID"])
         )
     )
-    raw_group = os.getenv("GROUP_CHAT_ID", "").strip()
-    group_chat_id = (
-        _int_value("GROUP_CHAT_ID", raw_group) if raw_group else None
-    )
     # Ссылки проекта по умолчанию: пустой env не оставляет меню без кнопок.
     channel_link = (
         os.getenv("CHANNEL_LINK", "").strip() or "https://t.me/ChessMafiaOff"
@@ -85,7 +82,6 @@ def load_config(env_file: str | None = ".env") -> Config:
         bot_token=os.environ["BOT_TOKEN"].strip(),
         owner_user_id=owner_ids[0],
         co_owner_user_ids=tuple(owner_ids[1:]),
-        group_chat_id=group_chat_id,
         night_duration_seconds=_positive_int(
             "NIGHT_DURATION_SECONDS", DEFAULT_NIGHT_DURATION
         ),

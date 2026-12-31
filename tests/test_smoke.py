@@ -26,7 +26,6 @@ def test_config_from_env_file(tmp_path, monkeypatch):
     assert config == Config(
         bot_token="123456:TEST",
         owner_user_id=111,
-        group_chat_id=-100222,
         channel_link="https://t.me/ChessMafiaOff",
         official_group_link="https://t.me/ChessMafiaGroup",
     )
@@ -48,11 +47,12 @@ def test_config_accepts_multiple_owners(monkeypatch):
     assert not config.is_owner(333)
 
 
-def test_config_group_chat_id_is_optional(monkeypatch):
+def test_legacy_group_chat_id_does_not_limit_groups(monkeypatch):
     for key in ("BOT_TOKEN", "OWNER_USER_ID", "GROUP_CHAT_ID"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("BOT_TOKEN", "123456:TEST")
     monkeypatch.setenv("OWNER_USER_ID", "111")
+    monkeypatch.setenv("GROUP_CHAT_ID", "-100222")
 
     config = load_config(None)
 
@@ -124,7 +124,6 @@ def test_example_env_contains_required_and_timer_keys():
     for key in (
         "BOT_TOKEN=",
         "OWNER_USER_ID=",
-        "GROUP_CHAT_ID=",
         "NIGHT_DURATION_SECONDS=60",
         "DAY_DURATION_SECONDS=120",
     ):
