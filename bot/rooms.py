@@ -63,13 +63,14 @@ class Member:
 
 
 def _to_room(row: sqlite3.Row) -> Room:
+    columns = set(row.keys())
     return Room(
         id=row["id"],
         chat_id=row["chat_id"],
         status=row["status"],
         phase=row["phase"],
-        owner_user_id=row["owner_user_id"] if "owner_user_id" in row.keys() else None,
-        title=row["title"] if "title" in row.keys() else None,
+        owner_user_id=row["owner_user_id"] if "owner_user_id" in columns else None,
+        title=row["title"] if "title" in columns else None,
     )
 
 
@@ -112,11 +113,12 @@ def create_room(
 def get_members(conn: sqlite3.Connection, room_id: int) -> list[Member]:
     get_room(conn, room_id)
     rows = db.fetch_room_members(conn, room_id)
+    columns = set(rows[0].keys()) if rows else set()
     return [
         Member(
             user_id=row["user_id"],
             username=row["username"],
-            name=row["name"] if "name" in row.keys() else None,
+            name=row["name"] if "name" in columns else None,
         )
         for row in rows
     ]

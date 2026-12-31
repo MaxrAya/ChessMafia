@@ -538,12 +538,12 @@ def test_callbacks_drive_full_game_and_reject_invalid_actions(app, monkeypatch):
 
         # Финал 👍/👎: кнопки в группе, большшинство 👎 исключает.
         final_buttons = app.buttons_for(GROUP_ID)
-        assert f"f:{game_id}:keep" in final_buttons
-        assert f"f:{game_id}:kick" in final_buttons
+        assert f"f:{game_id}:1:keep" in final_buttons
+        assert f"f:{game_id}:1:kick" in final_buttons
         for voter_id in (2, 3, 4):
             if db.fetch_game(app.conn, game_id)["phase"] != "day":
                 break
-            await app.press(voter_id, f"f:{game_id}:kick", in_private=False)
+            await app.press(voter_id, f"f:{game_id}:1:kick", in_private=False)
             assert app.last_answer().text == "Голос учтён"
 
         game = db.fetch_game(app.conn, game_id)
@@ -581,6 +581,45 @@ def test_callbacks_drive_full_game_and_reject_invalid_actions(app, monkeypatch):
         await app.private(1, "/start")
         await app.press(1, "m:rules")
         assert "Выберите раздел" in app.last_to(1)
+
+    asyncio.run(scenario())
+
+
+def test_final_vote_callback_rejects_stale_day_and_invalid_choice(app, monkeypatch):
+    role_map = {
+        1: roles.CHEATER,
+        2: roles.HONEST,
+        3: roles.HONEST,
+        4: roles.HONEST,
+    }
+    patch_roles(monkeypatch, role_map)
+
+    async def scenario():
+        await prepare_lobby(app)
+        result = await app.runtime.start_game(GROUP_ID)
+        assert result.game_id is not None
+        game_id = result.game_id
+        db.update_game(
+            app.conn,
+            game_id,
+            phase="day",
+            stage="day",
+            day_number=2,
+            day_stage="final",
+            day_nominee=2,
+        )
+
+        await app.press(1, f"f:{game_id}:1:kick", in_private=False)
+        assert "устарела" in (app.last_answer().text or "")
+        assert db.fetch_day_final_vote(app.conn, game_id, 2, 1) is None
+
+        await app.press(1, f"f:{game_id}:2:unknown", in_private=False)
+        assert "устарела" in (app.last_answer().text or "")
+        assert db.fetch_day_final_vote(app.conn, game_id, 2, 1) is None
+
+        await app.press(1, f"f:{game_id}:2:kick", in_private=False)
+        assert app.last_answer().text == "Голос учтён"
+        assert db.fetch_day_final_vote(app.conn, game_id, 2, 1)["keep"] == 0
 
     asyncio.run(scenario())
 

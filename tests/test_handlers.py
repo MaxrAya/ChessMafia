@@ -98,7 +98,7 @@ class FakeSession(BaseSession):
             self.sent.append(method)
             return True
         if not isinstance(method, (SendMessage, SendPhoto, SendAnimation)):
-            raise AssertionError(f"Неожиданный метод Telegram API: {method!r}")
+            raise TypeError(f"Неожиданный метод Telegram API: {method!r}")
 
         if isinstance(method, (SendPhoto, SendAnimation)):
             if isinstance(method, SendAnimation):

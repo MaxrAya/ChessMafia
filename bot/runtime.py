@@ -112,10 +112,7 @@ class GameRuntime:
         delay: float,
         token: object,
     ) -> None:
-        try:
-            await asyncio.sleep(delay)
-        except asyncio.CancelledError:
-            raise
+        await asyncio.sleep(delay)
         entry = self._timers.get(game_id)
         if (
             entry is None

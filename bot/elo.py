@@ -224,7 +224,7 @@ def format_rd(rd: float) -> str:
     """RD для интерфейса: «?» пока неопределённость выше порога."""
     if rd > RD_DISPLAY_MAX:
         return "?"
-    return str(int(round(rd)))
+    return str(round(rd))
 
 
 # --- Применение пересчёта к партии --------------------------------------------

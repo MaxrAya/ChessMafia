@@ -56,7 +56,7 @@ def test_glicko_reference_vector():
 
 
 def test_glicko_reference_vector_rd350():
-    rating, rd, sigma = elo.glicko_update(
+    rating, rd, _sigma = elo.glicko_update(
         1500,
         350,
         0.06,

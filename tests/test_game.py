@@ -200,9 +200,9 @@ def test_start_game_with_more_players(conn, messenger):
     assert counts[roles.PAPIK] == 1
     assert db.fetch_game(conn, game_id)["stage"] == "vandal"
     # Вандал получает кнопки выбора цели, остальные — только роль.
-    expect_vandal = [
+    expect_vandal = next(
         row["user_id"] for row in game_players if row["role_id"] == roles.VANDAL
-    ][0]
+    )
     for user_id in user_ids:
         has_prompt = any(msg.buttons is not None for msg in messenger.to(user_id))
         assert has_prompt == (user_id == expect_vandal)
@@ -231,9 +231,7 @@ def test_recruiter_prompt_does_not_offer_provocator(conn, messenger, monkeypatch
         **{user_id: roles.HONEST for user_id in range(3, 22)},
     }
 
-    _, game_id = start_game_with_roles(
-        conn, messenger, monkeypatch, role_map
-    )
+    start_game_with_roles(conn, messenger, monkeypatch, role_map)
 
     prompt = next(message for message in messenger.to(1) if message.buttons)
 

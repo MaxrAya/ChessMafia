@@ -105,9 +105,11 @@ def _play_night(state: GameState, rng: random.Random) -> None:
         target = rng.choice([uid for uid in available if uid != checker])
         # Маскировка работает, только если Папик скрыл сторону читеров.
         hidden = None
-        if state.papik_last_target in living:
-            if state.players[state.papik_last_target].side is Side.CHEATERS:
-                hidden = state.papik_last_target
+        if (
+            state.papik_last_target in living
+            and state.players[state.papik_last_target].side is Side.CHEATERS
+        ):
+            hidden = state.papik_last_target
         if checker_role == roles.CHESS_RAY:
             chess_ray_check(state, checker, target, hidden_target=hidden)
         else:

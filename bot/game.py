@@ -127,8 +127,9 @@ def day_stage_of(row) -> str:
 
 def day_serial(row) -> str:
     """Ключ таймера дня: у каждой под-фазы и переголосования свой дедлайн."""
+    columns = set(row.keys())
     return (
-        f"{row['day_number']}-{row['day_round'] if 'day_round' in row.keys() else 1}"
+        f"{row['day_number']}-{row['day_round'] if 'day_round' in columns else 1}"
         f"-{day_stage_of(row)}"
     )
 
@@ -1434,17 +1435,17 @@ class GameService:
             self._text(
                 "public.final_start", name=self._mention(nominee), up=0, down=0
             ),
-            buttons=self._final_buttons(game_id),
+            buttons=self._final_buttons(game_id, row["day_number"]),
         )
         if message_id is not None:
             db.update_game(self.conn, game_id, day_final_message_id=message_id)
 
     @staticmethod
-    def _final_buttons(game_id: int) -> Keyboard:
+    def _final_buttons(game_id: int, day_number: int) -> Keyboard:
         return [
             [
-                ("👍 Оставить", f"f:{game_id}:keep"),
-                ("👎 Исключить", f"f:{game_id}:kick"),
+                ("👍 Оставить", f"f:{game_id}:{day_number}:keep"),
+                ("👎 Исключить", f"f:{game_id}:{day_number}:kick"),
             ]
         ]
 
@@ -1560,7 +1561,7 @@ class GameService:
                 up=up,
                 down=down,
             ),
-            buttons=self._final_buttons(row["id"]),
+            buttons=self._final_buttons(row["id"], row["day_number"]),
         )
 
     async def _close_day(self, game_id: int) -> Winner | None:

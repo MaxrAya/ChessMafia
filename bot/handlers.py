@@ -793,14 +793,21 @@ def create_router() -> Router:
             )
             return
         parts = (callback.data or "").split(":")
-        if len(parts) != 3:
+        if len(parts) != 4:
             await _safe_callback_answer(
                 callback, get_text("public.callback_stale"), alert=True
             )
             return
         try:
             game_id = int(parts[1])
+            day_number = int(parts[2])
         except ValueError:
+            await _safe_callback_answer(
+                callback, get_text("public.callback_stale"), alert=True
+            )
+            return
+        choice = parts[3]
+        if choice not in {"keep", "kick"}:
             await _safe_callback_answer(
                 callback, get_text("public.callback_stale"), alert=True
             )
@@ -813,7 +820,10 @@ def create_router() -> Router:
             return
         try:
             await runtime.accept_final_vote(
-                game_id, callback.from_user.id, parts[2] == "keep"
+                game_id,
+                callback.from_user.id,
+                choice == "keep",
+                day_number=day_number,
             )
         except GameError as exc:
             await _safe_callback_answer(callback, str(exc), alert=True)
@@ -951,7 +961,7 @@ def create_router() -> Router:
                         name=html.escape(
                             row["username"] or row["name"] or str(row["user_id"])
                         ),
-                        rating=int(round(float(row["rating"]))),
+                        rating=round(float(row["rating"])),
                     )
                     for place, row in enumerate(board_rows, start=1)
                 ]
@@ -961,7 +971,7 @@ def create_router() -> Router:
                     else get_text("private.rating_board_empty")
                 )
                 body = get_text("private.rating_card").format(
-                    rating=int(round(float(stored["rating"]))),
+                    rating=round(float(stored["rating"])),
                     rd=elo.format_rd(float(stored["rd"])),
                     games=int(stored["games"]),
                     wins=int(stored["unrated_wins"]),
