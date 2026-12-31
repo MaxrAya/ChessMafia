@@ -27,7 +27,7 @@ def test_config_from_env_file(tmp_path, monkeypatch):
         bot_token="123456:TEST",
         owner_user_id=111,
         channel_link="https://t.me/ChessMafiaOff",
-        official_group_link="https://t.me/ChessMafiaGroup",
+        official_group_link="https://t.me/OfficialChessMafia",
     )
     assert config.is_owner(111)
     assert not config.is_owner(222)

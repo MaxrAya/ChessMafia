@@ -76,7 +76,7 @@ def load_config(env_file: str | None = ".env") -> Config:
     )
     official_group_link = (
         os.getenv("OFFICIAL_GROUP_LINK", "").strip()
-        or "https://t.me/ChessMafiaGroup"
+        or "https://t.me/OfficialChessMafia"
     )
     return Config(
         bot_token=os.environ["BOT_TOKEN"].strip(),
