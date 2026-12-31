@@ -6,7 +6,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-DB_PATH = Path("chess_mafia.db")
+DB_PATH = Path("data/chess_mafia.db")
+DB_PATH.parent.mkdir(exist_ok=True)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS rooms (

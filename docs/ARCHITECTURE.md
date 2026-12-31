@@ -165,7 +165,7 @@ ChessMafia/
 
 ## База данных
 
-- SQLite, файл `chess_mafia.db` в `.gitignore`.
+- SQLite, файл `data/chess_mafia.db` в `.gitignore`; папку `data` следует подключать к постоянному хранилищу сервера.
 - Таблицы: `rooms`, `players`, `games`, `game_players`, `night_actions`, `night_results`, `day_votes`, `day_results`.
 
 ## Тестирование
