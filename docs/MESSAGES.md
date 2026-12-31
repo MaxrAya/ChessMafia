@@ -132,6 +132,7 @@
 | `private.prompt_vandal` | Вандал выбирает цель |
 | `private.prompt_papik` | Папик выбирает цель для маскировки |
 | `private.prompt_cheater` | Йозеф и Читеры выбирают цель ночного голосования |
+| `private.prompt_recruiter` | Вербовщик выбирает мирного; Провокатор и остальные недопустимые цели исключены |
 | `private.prompt_polemic` | Полемик выбирает, кого защитить |
 | `private.prompt_chess_ray` | Chess-Ray выбирает цель проверки |
 | `private.prompt_kramnik` | Крамник выбирает цель проверки |

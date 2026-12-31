@@ -224,6 +224,22 @@ def test_start_rejected_with_three_players(conn, messenger):
     assert messenger.attempted == []
 
 
+def test_recruiter_prompt_does_not_offer_provocator(conn, messenger, monkeypatch):
+    role_map = {
+        1: roles.RECRUITER,
+        2: roles.PROVOCATOR,
+        **{user_id: roles.HONEST for user_id in range(3, 22)},
+    }
+
+    _, game_id = start_game_with_roles(
+        conn, messenger, monkeypatch, role_map
+    )
+
+    prompt = next(message for message in messenger.to(1) if message.buttons)
+
+    assert buttons_targets(prompt) == set(range(3, 22))
+
+
 def test_start_fails_when_dm_closed_and_owner_can_retry(conn, messenger):
     service = GameService(conn, make_config(), messenger, random.Random(42))
     room = rooms.create_room(conn, CHAT_ID)
