@@ -16,6 +16,7 @@ from aiogram.methods import (
     AnswerCallbackQuery,
     EditMessageText,
     GetChatMember,
+    SendAnimation,
     SendPhoto,
     SendMessage,
 )
@@ -54,7 +55,9 @@ class FakeSession(BaseSession):
     def __init__(self) -> None:
         super().__init__()
         self.attempted: list[SendMessage] = []
-        self.sent: list[SendMessage] = []
+        self.sent: list[SendMessage | SendPhoto | SendAnimation] = []
+        self.animations: list[SendAnimation] = []
+        self.fail_animations: set[int] = set()
         self.photos: list[SendPhoto] = []
         self.answers: list[AnswerCallbackQuery] = []
         # Сообщения, которые Telegram реально вернул (с message_id).
@@ -94,14 +97,20 @@ class FakeSession(BaseSession):
             # Экраны меню: редактирование вместо нового сообщения.
             self.sent.append(method)
             return True
-        if not isinstance(method, (SendMessage, SendPhoto)):
+        if not isinstance(method, (SendMessage, SendPhoto, SendAnimation)):
             raise AssertionError(f"Неожиданный метод Telegram API: {method!r}")
 
-        if isinstance(method, SendPhoto):
-            # Картинки событий: подпись видна игроку, поэтому дублируем в sent.
-            self.photos.append(method)
+        if isinstance(method, (SendPhoto, SendAnimation)):
+            if isinstance(method, SendAnimation):
+                self.animations.append(method)
+                if method.chat_id in self.fail_animations:
+                    raise TelegramBadRequest(
+                        method=method, message="Bad Request: animation unavailable"
+                    )
+            else:
+                self.photos.append(method)
             self.sent.append(method)
-            photo_message = Message(
+            media_message = Message(
                 message_id=next(_message_ids),
                 date=datetime.now(timezone.utc),
                 chat=Chat(
@@ -109,8 +118,8 @@ class FakeSession(BaseSession):
                     type="private" if method.chat_id > 0 else "supergroup",
                 ),
             ).as_(bot)
-            self.delivered.append(photo_message)
-            return photo_message
+            self.delivered.append(media_message)
+            return media_message
 
         self.attempted.append(method)
         error_type = self.dm_errors.get(method.chat_id)
@@ -309,7 +318,6 @@ def test_start_private_sends_welcome(app):
     assert "Шахматная мафия" in texts[0]
     assert "Start" in texts[0]
     assert app.session.sent[0].chat_id == OWNER_ID
-    # Меню — кнопками, без списка команд.
     labels = [
         button.text
         for row in app.session.sent[0].reply_markup.inline_keyboard
@@ -324,6 +332,16 @@ def test_start_private_sends_welcome(app):
         "📣 Канал",
         "👥 Группа",
     ]
+
+
+def test_welcome_animation_falls_back_to_original_artwork(app):
+    app.session.fail_animations.add(OWNER_ID)
+
+    app.private(OWNER_ID, "/start")
+
+    assert len(app.session.animations) == 1
+    assert len(app.session.photos) == 1
+    assert "Первая игра" in _visible_text(app.session.photos[0])
 
 
 def test_group_commands_in_private_return_menu(app):

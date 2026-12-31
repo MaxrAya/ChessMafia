@@ -245,7 +245,14 @@ class GameService:
         *,
         buttons: Keyboard | None = None,
     ) -> None:
-        """Картинка с подписью вместо двух сообщений. Нет файла или доставки — текст."""
+        """Анимация или картинка с подписью; текст — надёжный резерв."""
+        animation = photos.animation_for(key)
+        if animation is not None:
+            message_id = await self.messenger.send_animation(
+                chat_id, animation, caption=text, buttons=buttons
+            )
+            if message_id is not None:
+                return
         path = photos.photo_for(key)
         if path is not None:
             message_id = await self.messenger.send_photo(

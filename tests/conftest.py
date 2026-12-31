@@ -25,7 +25,9 @@ class RecordingMessenger:
         self.attempted: list[SentMessage] = []
         self.sent: list[SentMessage] = []
         self.photos: list[tuple[int, str]] = []
+        self.animations: list[tuple[int, str]] = []
         self.fail_chats: set[int] = set()
+        self.fail_animations: set[int] = set()
         self.not_admin_chats: set[int] = set()
         self.edits: list[tuple[int, int, str]] = []
         self.restricted: list[tuple[int, int]] = []
@@ -51,6 +53,29 @@ class RecordingMessenger:
         if chat_id in self.fail_chats:
             return None
         self.sent.append(message)
+        return message_id
+
+    async def send_animation(
+        self,
+        chat_id: int,
+        animation: Path,
+        *,
+        caption: str | None = None,
+        buttons: Keyboard | None = None,
+    ) -> int | None:
+        if chat_id in self.fail_chats or chat_id in self.fail_animations:
+            return None
+        message_id = next(self._message_ids)
+        self.animations.append((chat_id, animation.name))
+        if caption is not None:
+            self.sent.append(
+                SentMessage(
+                    chat_id=chat_id,
+                    text=caption,
+                    buttons=buttons,
+                    message_id=message_id,
+                )
+            )
         return message_id
 
     async def send_photo(

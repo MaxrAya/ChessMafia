@@ -46,6 +46,19 @@ async def _answer_event(
 ) -> None:
     """Ответ картинкой с подписью и кнопками; нет файла — обычное сообщение."""
     text = get_text(key)
+    animation = photos.animation_for(key)
+    if animation is not None:
+        try:
+            await message.answer_animation(
+                FSInputFile(animation), caption=text, reply_markup=reply_markup
+            )
+            return
+        except TelegramAPIError:
+            logger.warning(
+                "Не удалось отправить анимацию %s в чат %s",
+                key,
+                message.chat.id,
+            )
     path = photos.photo_for(key)
     if path is not None:
         try:
@@ -465,7 +478,7 @@ def _room_lobby_keyboard() -> InlineKeyboardMarkup:
             ],
             [
                 InlineKeyboardButton(
-                    text="⚙️ Управление", callback_data="r:panel"
+                    text="⚙️ Управление", callback_data="r:panel", style="primary"
                 )
             ],
         ]

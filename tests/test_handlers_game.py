@@ -19,6 +19,7 @@ from aiogram.methods import (
     EditMessageText,
     GetChatMember,
     RestrictChatMember,
+    SendAnimation,
     SendPhoto,
     SendMessage,
 )
@@ -34,7 +35,7 @@ from aiogram.types import (
 from bot import db, distribution, handlers, roles, rooms, support
 from bot.config import Config
 from bot.runtime import GameRuntime
-from bot.telegram_messenger import TelegramMessenger
+from bot.telegram_messenger import TelegramMessenger, _markup
 
 BOT_TOKEN = "123456:TEST"
 BOT_ID = int(BOT_TOKEN.split(":")[0])
@@ -67,6 +68,8 @@ class FakeSession(BaseSession):
         self.attempted: list[SendMessage] = []
         self.sent: list[SendMessage] = []
         self.photos: list[SendPhoto] = []
+        self.animations: list[SendAnimation] = []
+        self.fail_animations: set[int] = set()
         self.answers: list[AnswerCallbackQuery] = []
         self.chat_errors: dict[int, type[Exception]] = {}
         self.answer_error: type[Exception] | None = None
@@ -81,9 +84,15 @@ class FakeSession(BaseSession):
         yield b""
 
     async def make_request(self, bot: Bot, method, timeout: int | None = None):
-        if isinstance(method, SendPhoto):
-            # Картинки событий: подпись видна игроку, поэтому дублируем в sent.
-            self.photos.append(method)
+        if isinstance(method, (SendPhoto, SendAnimation)):
+            if isinstance(method, SendAnimation):
+                self.animations.append(method)
+                if method.chat_id in self.fail_animations:
+                    raise TelegramBadRequest(
+                        method=method, message="Bad Request: animation unavailable"
+                    )
+            else:
+                self.photos.append(method)
             self.sent.append(method)
             return Message(
                 message_id=next(_message_ids),
@@ -722,6 +731,22 @@ def test_start_menu_offers_buttons_and_pending_links(app):
         assert "Шахматная мафия" in app.last_to(OWNER_ID)
 
     asyncio.run(scenario())
+
+
+def test_gameplay_buttons_use_consistent_action_colors():
+    markup = _markup(
+        [
+            [("Вступить", "g:join"), ("Запустить", "r:start")],
+            [("Завершить", "r:end:yes"), ("Выбрать цель", "n:42:7")],
+        ]
+    )
+
+    assert [button.style for row in markup.inline_keyboard for button in row] == [
+        "success",
+        "success",
+        "danger",
+        "primary",
+    ]
 
 
 def test_elo_menu_gate_and_rating_screen(app):

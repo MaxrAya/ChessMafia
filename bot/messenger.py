@@ -28,6 +28,16 @@ class Messenger(Protocol):
     ) -> int | None:
         """Отправить картинку с подписью. None означает, что доставка не удалась."""
 
+    async def send_animation(
+        self,
+        chat_id: int,
+        animation: Path,
+        *,
+        caption: str | None = None,
+        buttons: Keyboard | None = None,
+    ) -> int | None:
+        """Отправить зацикленную анимацию с подписью."""
+
     async def bot_has_admin(self, chat_id: int) -> bool:
         """Бот — администратор чата с правом ограничивать участников."""
 

@@ -171,6 +171,7 @@ def test_start_game_with_four_players(conn, messenger):
     # отладочный список владельцу не отправляется.
     group_texts = messenger.texts(CHAT_ID)
     assert len(group_texts) == 3
+    assert (CHAT_ID, "night.gif") in messenger.animations
     assert all("Твоя роль" not in text for text in group_texts)
     for role in roles.ROLES.values():
         assert all(f"— {role.name}" not in text for text in group_texts)
@@ -280,6 +281,21 @@ def test_start_is_cancelled_if_role_delivery_fails(conn, messenger, monkeypatch)
         "партия не началась" in messenger.texts(user_id)[-1].casefold()
         for user_id in (1, 2, 3, 4)
     )
+
+
+def test_start_event_uses_static_image_if_animation_fails(conn, messenger):
+    service = GameService(conn, make_config(), messenger, random.Random(42))
+    messenger.fail_animations.add(CHAT_ID)
+
+    asyncio.run(
+        service._send_photo_event(
+            CHAT_ID, "public.night_start", "Ночь начинается."
+        )
+    )
+
+    assert messenger.animations == []
+    assert messenger.photos == [(CHAT_ID, "Наступает ночь_ шахматная тьма.png")]
+    assert messenger.texts(CHAT_ID) == ["Ночь начинается."]
 
 
 def test_start_rejected_when_player_in_other_active_game(conn, messenger, monkeypatch):

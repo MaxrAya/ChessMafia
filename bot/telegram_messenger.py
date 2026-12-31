@@ -40,10 +40,25 @@ _MUTE_PERMISSIONS = ChatPermissions()
 def _markup(buttons: Keyboard | None) -> InlineKeyboardMarkup | None:
     if buttons is None:
         return None
+
+    def button_style(data: str) -> str:
+        if data == "g:join" or data == "r:start":
+            return "success"
+        if (
+            data.startswith(("r:end", "r:close"))
+            or (data.startswith("r:kickid") and data.endswith(":yes"))
+        ):
+            return "danger"
+        return "primary"
+
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text=label, callback_data=data)
+                InlineKeyboardButton(
+                    text=label,
+                    callback_data=data,
+                    style=button_style(data),
+                )
                 for label, data in row
             ]
             for row in buttons
@@ -91,6 +106,30 @@ class TelegramMessenger:
         except TelegramAPIError as exc:
             logger.warning(
                 "Не удалось отправить картинку в чат %s: %s",
+                chat_id,
+                type(exc).__name__,
+            )
+            return None
+        return message.message_id
+
+    async def send_animation(
+        self,
+        chat_id: int,
+        animation: Path,
+        *,
+        caption: str | None = None,
+        buttons: Keyboard | None = None,
+    ) -> int | None:
+        try:
+            message = await self.bot.send_animation(
+                chat_id,
+                FSInputFile(animation),
+                caption=caption,
+                reply_markup=_markup(buttons),
+            )
+        except TelegramAPIError as exc:
+            logger.warning(
+                "Не удалось отправить анимацию в чат %s: %s",
                 chat_id,
                 type(exc).__name__,
             )
