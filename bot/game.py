@@ -9,7 +9,6 @@ import random
 import time
 from collections import Counter
 from dataclasses import dataclass
-from typing import Protocol
 
 from bot import abilities, checks, db, distribution, elo, photos, roles, rooms, win
 from bot.abilities import GameState

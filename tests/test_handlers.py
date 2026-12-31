@@ -409,7 +409,7 @@ def test_newroom_repeated_returns_error_and_keeps_single_room(app):
 
     texts = app.texts()
     assert len(texts) == 1
-    assert "уже есть открытая комната" in texts[0] or "Комната уже создана" in texts[0]
+    assert "Лобби уже открыто" in texts[0]
     assert {
         button.callback_data
         for row in app.session.sent[0].reply_markup.inline_keyboard

@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from bot import abilities, db, roles
+from bot import db, roles
 from bot.abilities import (
     GameState,
     InvalidTargetError,

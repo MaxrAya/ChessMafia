@@ -21,14 +21,13 @@ from aiogram.types import (
 
 from bot import db, elo, photos, roles, rooms, support
 from bot.config import Config
-from bot.game import GameError, day_stage_of, DAY_LAST_WORD, DAY_NOMINATION
+from bot.game import GameError, day_stage_of, DAY_LAST_WORD
 from bot.rooms import (
     AlreadyInRoomError,
     PlayerInAnotherRoomError,
     RoomAlreadyExistsError,
     RoomClosedError,
     RoomError,
-    RoomFullError,
     RoomNotFoundError,
 )
 from bot.runtime import GameRuntime

@@ -9,7 +9,7 @@ from aiogram import Bot, Dispatcher
 from bot import handlers, main
 from bot.config import Config, load_config
 from bot.db import init_db
-from bot.texts import get_text
+from bot.texts import TEXTS, get_text
 
 
 def test_config_from_env_file(tmp_path, monkeypatch):
@@ -106,8 +106,26 @@ def test_welcome_text():
     assert "Start" in text
 
 
+def test_lobby_onboarding_variants_explain_join_and_start_steps():
+    for text in TEXTS["public.room_created"]:
+        assert "Start" in text
+        assert "▶️ Вступить" in text
+        assert "4–30" in text or "от 4 до 30" in text
+        assert "▶️ Запустить" in text
+        assert "личку" in text
+
+
+def test_vote_rules_text_matches_nomination_and_final_flow():
+    text = get_text("private.rule_vote")
+
+    assert "переголос" in text
+    assert "Последнее слово" in text
+    assert "👎 больше, чем 👍" in text
+    assert "изменить нельзя" in text
+
+
 def test_bot_and_router_build_without_network():
-    bot = Bot(token="123456:TEST")
+    Bot(token="123456:TEST")
     dp = Dispatcher()
     dp.include_router(handlers.router)
 

@@ -22,17 +22,21 @@ ChessMafia/
 │   ├── db.py                # SQLite: схема, миграция, запросы, транзакции
 │   ├── handlers.py          # команды и callback-кнопки Telegram
 │   ├── rooms.py             # комнаты, лобби, состав участников
-│   ├── roles.py             # реестр 9 ролей
+│   ├── roles.py             # реестр ролей и сторон
 │   ├── distribution.py      # распределение ролей по порогам
 │   ├── abilities.py         # ночные действия, порядок, взаимодействия
 │   ├── checks.py            # Chess-Ray, Крамник
 │   ├── win.py               # условия победы и приоритеты
+│   ├── elo.py               # рейтинговая система Glicko-2
+│   ├── support.py           # темы и маршрутизация обращений поддержки
 │   ├── texts.py             # тексты: ключ → варианты
 │   ├── photos.py            # иллюстрации и GIF-сцены для игровых событий
 │   ├── messenger.py         # протокол Messenger (без aiogram и сети)
-│   ├── telegram_messenger.py# отправка через Telegram Bot API
+│   ├── telegram_messenger.py # отправка через Telegram Bot API
 │   ├── game.py              # игровой цикл: ночь, утро, день, победа, восстановление
 │   └── runtime.py           # таймеры фаз, восстановление, остановка задач
+├── data/
+│   └── .gitkeep             # точка монтирования постоянной БД data/chess_mafia.db
 ├── tests/
 │   ├── conftest.py
 │   ├── test_game.py
@@ -40,12 +44,17 @@ ChessMafia/
 │   ├── test_handlers_game.py
 │   ├── test_runtime.py
 │   ├── test_integration.py
+│   ├── test_elo.py
 │   └── test_*.py
+├── tools/
+│   └── generate_event_animations.py
 ├── docs/
 │   ├── GAME_RULES.md
 │   ├── OPEN_QUESTIONS.md
 │   ├── ARCHITECTURE.md
-│   └── MESSAGES.md
+│   ├── MESSAGES.md
+│   └── SUPPORT_BOT.md
+├── фоточки/                 # исходные иллюстрации и зацикленные GIF
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
@@ -66,7 +75,9 @@ ChessMafia/
 | `distribution.py` | Назначение ролей по порогам, чистая функция от числа игроков |
 | `abilities.py` | Разрешение ночных действий, порядок, взаимодействия, `resolve_morning` |
 | `checks.py` | Проверки Chess-Ray и Крамника, учёт маскировки Папика |
-| `win.py` | Проверка условий победы трёх сторон и приоритета |
+| `win.py` | Проверка условий победы четырёх исходов: мирные, читеры, Вандал, Провокатор |
+| `elo.py` | Расчёт и выдача рейтинга Glicko-2 |
+| `support.py` | Темы поддержки и маршрутизация обращений/ответов |
 | `texts.py` | Каталог сообщений: ключ → список вариантов текста |
 | `photos.py` | Карты событий на зацикленные GIF и резервные PNG |
 | `messenger.py` | Протокол `Messenger.send(chat_id, text, *, buttons) -> bool` |
@@ -134,6 +145,8 @@ ChessMafia/
 - Ограничения на `GROUP_CHAT_ID` больше нет: обработчики комнат, кнопок и запуска принимают действия в любой группе. Старое поле конфигурации оставлено для совместимости, но не используется.
 - `NIGHT_DURATION_SECONDS` — длительность ночи (по умолчанию 60).
 - `DAY_DURATION_SECONDS` — длительность дня (по умолчанию 120).
+- `CHANNEL_LINK` и `OFFICIAL_GROUP_LINK` — необязательные ссылки для кнопок меню;
+  при пустом значении используются ссылки ChessMafia по умолчанию.
 
 Разграничение:
 
@@ -178,4 +191,4 @@ ChessMafia/
 
 ## Git
 
-Проект хранится в локальном Git-репозитории; проверенные этапы фиксируются отдельными коммитами. Удалённый репозиторий настраивается как private после входа владельца в GitHub. `.gitignore` исключает `.env`, `__pycache__`, `*.db` и локальные артефакты.
+Исходный код опубликован в [GitHub-репозитории ChessMafia](https://github.com/MaxrAya/ChessMafia). `.gitignore` исключает `.env`, `__pycache__`, файлы SQLite и локальные артефакты. На сервере подключайте постоянное хранилище к `data/`; не размещайте в репозитории токены или пользовательскую базу.
