@@ -42,7 +42,13 @@ def _markup(buttons: Keyboard | None) -> InlineKeyboardMarkup | None:
         return None
 
     def button_style(data: str) -> str:
-        if data == "g:join" or data == "r:start":
+        if data.startswith("f:"):
+            choice = data.rsplit(":", 1)[-1]
+            if choice == "keep":
+                return "success"
+            if choice == "kick":
+                return "danger"
+        if data in {"g:join", "r:start", "m:find"} or data.startswith("sup:take:"):
             return "success"
         if (
             data.startswith(("r:end", "r:close"))

@@ -295,6 +295,9 @@ class GameService:
     def _mentions(self, rows) -> str:
         return ", ".join(self._mention(row) for row in rows)
 
+    def _mention_list(self, rows) -> str:
+        return "\n".join(f"• {self._mention(row)}" for row in rows)
+
     def _alive_roster(self, game_id: int) -> str:
         """Список живых игроков с составом ролей — сообщение для группы."""
         rows = [
@@ -1794,15 +1797,24 @@ class GameService:
             alive = [item for item in player_rows if item["alive"]]
             dead = [item for item in player_rows if not item["alive"]]
             phase_label = "🌙 Ночь" if row["phase"] == "night" else "☀️ День"
+            if row["phase"] == "day":
+                stage_label = {
+                    DAY_NOMINATION: "🗳️ Номинация",
+                    DAY_LAST_WORD: "🗣️ Последнее слово",
+                    DAY_FINAL: "⚖️ Финальное голосование",
+                }[day_stage_of(row)]
+            else:
+                stage_label = "🤫 Тайные ходы в личных сообщениях"
             return self._text(
                 "public.status_game",
                 phase=phase_label,
                 night=row["night_number"],
                 day=row["day_number"],
+                stage=stage_label,
                 alive_count=len(alive),
                 dead_count=len(dead),
-                alive=self._mentions(alive) if alive else "—",
-                dead=self._mentions(dead) if dead else "—",
+                alive=self._mention_list(alive) if alive else "—",
+                dead=self._mention_list(dead) if dead else "—",
             )
         room = rooms.find_open_room(self.conn, chat_id)
         if room is not None:
@@ -1814,6 +1826,13 @@ class GameService:
             return self._text(
                 "public.status_lobby",
                 count=len(rows),
-                names=self._mentions(rows) if rows else "—",
+                progress="🟩" * min(len(rows), MIN_PLAYERS)
+                + "⬜" * max(0, MIN_PLAYERS - len(rows)),
+                readiness=(
+                    "✅ Минимум собран — можно запускать."
+                    if len(rows) >= MIN_PLAYERS
+                    else f"⏳ Для старта нужно ещё {MIN_PLAYERS - len(rows)}."
+                ),
+                names=self._mention_list(rows) if rows else "—",
             )
         return self._text("public.status_none")

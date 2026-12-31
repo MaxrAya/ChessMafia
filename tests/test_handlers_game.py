@@ -359,7 +359,7 @@ def test_startgame_and_status_work_in_any_group(app, monkeypatch):
 
         # Статус доступен в любой группе с её собственным лобби/партией.
         await app.press(2, "g:status", in_private=False)
-        assert "Открытая комната" in app.last_to(GROUP_ID)
+        assert "Открытое лобби" in app.last_to(GROUP_ID)
 
         await app.press(
             OWNER_ID, "g:status", in_private=False, chat_id=OTHER_GROUP_ID
@@ -777,6 +777,11 @@ def test_gameplay_buttons_use_consistent_action_colors():
         [
             [("Вступить", "g:join"), ("Запустить", "r:start")],
             [("Завершить", "r:end:yes"), ("Выбрать цель", "n:42:7")],
+            [
+                ("Оставить", "f:42:7:keep"),
+                ("Исключить", "f:42:7:kick"),
+                ("Найти игру", "m:find"),
+            ],
         ]
     )
 
@@ -785,7 +790,16 @@ def test_gameplay_buttons_use_consistent_action_colors():
         "success",
         "danger",
         "primary",
+        "success",
+        "danger",
+        "success",
     ]
+    menu_buttons = {
+        button.callback_data: button
+        for row in handlers.menu_keyboard().inline_keyboard
+        for button in row
+    }
+    assert menu_buttons["m:find"].style == "success"
 
 
 def test_elo_menu_gate_and_rating_screen(app):

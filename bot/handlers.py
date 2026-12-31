@@ -224,7 +224,7 @@ def menu_keyboard() -> InlineKeyboardMarkup:
             ],
             [
                 InlineKeyboardButton(
-                    text="🎲 Найти игру", callback_data="m:find", style="primary"
+                    text="🎲 Найти игру", callback_data="m:find", style="success"
                 ),
                 InlineKeyboardButton(
                     text="🏆 Рейтинг", callback_data="m:elo", style="primary"
@@ -269,7 +269,7 @@ def _menu_back_keyboard() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="◀️ Назад в меню", callback_data="m:back"
+                    text="◀️ Назад в меню", callback_data="m:back", style="primary"
                 )
             ]
         ]
@@ -290,32 +290,32 @@ def _rules_keyboard() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="📖 Как играть", callback_data="m:rule:play"
+                    text="📖 Как играть", callback_data="m:rule:play", style="primary"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="🗳️ Голосование", callback_data="m:rule:vote"
+                    text="🗳️ Голосование", callback_data="m:rule:vote", style="primary"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="🌙 Ночь и день", callback_data="m:rule:phases"
+                    text="🌙 Ночь и день", callback_data="m:rule:phases", style="primary"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="🏆 Как победить", callback_data="m:rule:win"
+                    text="🏆 Как победить", callback_data="m:rule:win", style="primary"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="🎭 Роли и стороны", callback_data="m:rule:roles"
+                    text="🎭 Роли и стороны", callback_data="m:rule:roles", style="primary"
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="◀️ Назад в меню", callback_data="m:back"
+                    text="◀️ Назад в меню", callback_data="m:back", style="primary"
                 )
             ],
         ]
@@ -327,7 +327,9 @@ def _rules_back_keyboard() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="◀️ Назад к правилам", callback_data="m:rules"
+                    text="◀️ Назад к правилам",
+                    callback_data="m:rules",
+                    style="primary",
                 )
             ]
         ]
@@ -340,15 +342,26 @@ def _support_topics_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton(
                 text=f"{emoji} {label}",
                 callback_data=f"sup:topic:{topic_id}",
+                style="primary",
             )
         ]
         for topic_id, (emoji, label, _) in support.TOPICS.items()
     ]
     rows.append(
-        [InlineKeyboardButton(text=support.OTHER_LABEL, callback_data="sup:other")]
+        [
+            InlineKeyboardButton(
+                text=support.OTHER_LABEL,
+                callback_data="sup:other",
+                style="primary",
+            )
+        ]
     )
     rows.append(
-        [InlineKeyboardButton(text="🏠 В меню", callback_data="m:back")]
+        [
+            InlineKeyboardButton(
+                text="🏠 В меню", callback_data="m:back", style="primary"
+            )
+        ]
     )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -360,18 +373,23 @@ def _support_actions_keyboard(topic_id: str) -> InlineKeyboardMarkup:
                 InlineKeyboardButton(
                     text="📝 Новое обращение",
                     callback_data=f"sup:take:{topic_id}",
+                    style="success",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text=support.OTHER_LABEL, callback_data="sup:other"
+                    text=support.OTHER_LABEL,
+                    callback_data="sup:other",
+                    style="primary",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    text="◀️ Назад", callback_data="sup:start"
+                    text="◀️ Назад", callback_data="sup:start", style="primary"
                 ),
-                InlineKeyboardButton(text="🏠 В меню", callback_data="m:back"),
+                InlineKeyboardButton(
+                    text="🏠 В меню", callback_data="m:back", style="primary"
+                ),
             ],
         ]
     )
@@ -383,9 +401,11 @@ def _support_back_keyboard() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="◀️ Назад", callback_data="sup:start"
+                    text="◀️ Назад", callback_data="sup:start", style="primary"
                 ),
-                InlineKeyboardButton(text="🏠 В меню", callback_data="m:back"),
+                InlineKeyboardButton(
+                    text="🏠 В меню", callback_data="m:back", style="primary"
+                ),
             ]
         ]
     )

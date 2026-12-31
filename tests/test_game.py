@@ -1445,9 +1445,11 @@ def test_status_text_for_none_lobby_and_active_game(conn, messenger, monkeypatch
     rooms.join_room(conn, room.id, 1, "u1")
     rooms.join_room(conn, room.id, 2, "u2")
     lobby = asyncio.run(service.status_text(CHAT_ID))
-    assert "Открытая комната" in lobby
+    assert "Открытое лобби" in lobby
     assert "@u1" in lobby and "@u2" in lobby
-    assert "2" in lobby
+    assert "2/30" in lobby
+    assert "🟩🟩⬜⬜" in lobby
+    assert "нужно ещё 2" in lobby
 
     monkeypatch.setattr(
         distribution,
@@ -1462,10 +1464,20 @@ def test_status_text_for_none_lobby_and_active_game(conn, messenger, monkeypatch
     rooms.join_room(conn, room.id, 3, "u3")
     rooms.join_room(conn, room.id, 4, "u4")
     asyncio.run(service.start_game(CHAT_ID))
+    game_id = db.fetch_active_game_by_chat(conn, CHAT_ID)["id"]
     status = asyncio.run(service.status_text(CHAT_ID))
     assert "🌙 Ночь" in status
     assert "Ночь: 1" in status
     assert "@u1" in status
+
+    db.update_game(
+        conn,
+        game_id,
+        phase="day",
+        day_stage="final",
+    )
+    day_status = asyncio.run(service.status_text(CHAT_ID))
+    assert "⚖️ Финальное голосование" in day_status
     assert all(
         role.name not in status for role in roles.ROLES.values()
     )
