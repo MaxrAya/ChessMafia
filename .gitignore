@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.db-journal
+.venv/
+%temp%/
+temp_test.txt
+*.whl
+.coverage
+htmlcov/
