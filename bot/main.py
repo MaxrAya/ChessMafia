@@ -28,16 +28,12 @@ async def run(config: Config) -> None:
     conn = connect(DB_PATH)
     bot = Bot(token=config.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     # Команды подсказываются в поле ввода: ЛС и группы отдельными скоупами.
-    commands_private = [
+    commands = [
         BotCommand(command="start", description="Меню и правила"),
-        BotCommand(command="rules", description="Правила и роли"),
+        BotCommand(command="newroom", description="Создать комнату (в группе)"),
     ]
-    commands_group = [
-        BotCommand(command="newroom", description="Создать комнату"),
-        BotCommand(command="status", description="Статус партии"),
-    ]
-    await bot.set_my_commands(commands_private, scope=BotCommandScopeDefault())
-    await bot.set_my_commands(commands_group, scope=BotCommandScopeAllGroupChats())
+    await bot.set_my_commands(commands, scope=BotCommandScopeDefault())
+    await bot.set_my_commands(commands, scope=BotCommandScopeAllGroupChats())
     runtime = GameRuntime(
         conn,
         config,

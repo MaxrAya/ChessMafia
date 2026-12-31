@@ -463,23 +463,6 @@ def create_router() -> Router:
     async def cmd_start(message: Message) -> None:
         await _answer_event(message, "private.welcome", reply_markup=menu_keyboard())
 
-    # /rules — быстрый вход в правила из списка команд.
-    @router.message(Command("rules"), F.chat.type == "private")
-    async def cmd_rules(message: Message) -> None:
-        await _answer_event(
-            message, "private.rules_menu", reply_markup=_rules_keyboard()
-        )
-
-    # /status — статус партии в группе без поиска кнопки.
-    @router.message(Command("status"), GROUP_ONLY)
-    async def cmd_status(
-        message: Message, runtime: GameRuntime | None = None
-    ) -> None:
-        if runtime is None:
-            await _safe_answer(message, get_text("public.status_failed"))
-            return
-        await _safe_answer(message, await runtime.status_text(message.chat.id))
-
     # Ночью чат в группе молчит: обычные сообщения получают предупреждение.
     @router.message(GROUP_ONLY, NightGuard())
     async def night_silence(message: Message) -> None:

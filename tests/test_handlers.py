@@ -336,30 +336,6 @@ def test_group_commands_in_private_return_menu(app):
     assert rooms.find_latest_room(app.conn, GROUP_ID) is None
 
 
-def test_rules_command_opens_rules_menu(app):
-    app.private(OWNER_ID, "/rules", first_name="Alice")
-
-    texts = app.texts()
-    assert len(texts) == 1
-    assert "Правила" in texts[0]
-    labels = [
-        button.text
-        for row in app.session.sent[0].reply_markup.inline_keyboard
-        for button in row
-    ]
-    assert "📖 Как играть" in labels
-    assert "🏆 Как победить" in labels
-    assert "◀️ Назад в меню" in labels
-
-
-def test_status_command_in_group_without_runtime_reports_failure(app):
-    app.group(OWNER_ID, "/status")
-
-    texts = app.texts()
-    assert len(texts) == 1
-    assert "Не удалось получить статус" in texts[0]
-
-
 def test_start_ignored_in_group(app):
     app.group(OWNER_ID, "/start")
 
