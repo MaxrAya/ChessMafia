@@ -355,10 +355,12 @@ def test_group_commands_in_private_return_menu(app):
     assert rooms.find_latest_room(app.conn, GROUP_ID) is None
 
 
-def test_start_ignored_in_group(app):
+def test_start_in_group_explains_how_to_open_lobby(app):
     app.group(OWNER_ID, "/start")
 
-    assert app.texts() == []
+    assert len(app.texts()) == 1
+    assert "/newroom" in app.texts()[0]
+    assert "Privacy Mode" in app.texts()[0]
 
 
 # --- /newroom ---------------------------------------------------------------

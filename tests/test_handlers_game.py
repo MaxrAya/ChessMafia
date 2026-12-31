@@ -349,7 +349,7 @@ def test_startgame_and_status_work_in_any_group(app, monkeypatch):
         assert db.fetch_active_game_by_chat(app.conn, GROUP_ID) is None
 
         # В каждой группе своё лобби; старый GROUP_CHAT_ID не ограничивает игру.
-        await app.group(OWNER_ID, "/newroom", chat_id=OTHER_GROUP_ID)
+        await app.group(OWNER_ID, "/Newroom", chat_id=OTHER_GROUP_ID)
         for user_id in (11, 12, 13, 14):
             await app.press(user_id, "g:join", in_private=False, chat_id=OTHER_GROUP_ID)
         await app.press(

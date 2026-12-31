@@ -542,6 +542,10 @@ def create_router() -> Router:
     async def cmd_start(message: Message) -> None:
         await _answer_event(message, "private.welcome", reply_markup=menu_keyboard())
 
+    @router.message(CommandStart(), GROUP_ONLY)
+    async def cmd_start_in_group(message: Message) -> None:
+        await _safe_answer(message, get_text("public.group_start"))
+
     # Ночью чат в группе молчит: обычные сообщения получают предупреждение.
     @router.message(GROUP_ONLY, NightGuard())
     async def night_silence(message: Message) -> None:
@@ -559,7 +563,7 @@ def create_router() -> Router:
                 message.chat.id,
             )
 
-    @router.message(Command("newroom"), GROUP_ONLY)
+    @router.message(Command("newroom", ignore_case=True), GROUP_ONLY)
     async def cmd_newroom(
         message: Message,
         conn: sqlite3.Connection,
