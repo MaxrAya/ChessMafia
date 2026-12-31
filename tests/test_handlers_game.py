@@ -704,12 +704,14 @@ def test_start_menu_offers_buttons_and_pending_links(app):
 
         await app.press(OWNER_ID, "m:channel")
         assert "Ссылка появится скоро" in app.last_to(OWNER_ID)
+        assert app.buttons_for(OWNER_ID) == ["m:back"]
 
         await app.press(OWNER_ID, "m:group")
         assert "Ссылка появится скоро" in app.last_to(OWNER_ID)
 
         await app.press(OWNER_ID, "m:find")
-        assert "Открытых комнат" in app.last_to(OWNER_ID)
+        assert "нет открытых комнат" in app.last_to(OWNER_ID)
+        assert "отправить /newroom" in app.last_to(OWNER_ID)
 
         # Поддержка: приветствие и темы обращений.
         await app.press(OWNER_ID, "m:support")
@@ -746,6 +748,33 @@ def test_elo_menu_gate_and_rating_screen(app):
         assert "1512" in text
         assert "RD 96" in text
         assert "1. owner — 1512" in text
+
+    asyncio.run(scenario())
+
+
+def test_configured_channel_link_replaces_menu_and_has_back_button(app):
+    app.dp["config"] = Config(
+        bot_token=BOT_TOKEN,
+        owner_user_id=OWNER_ID,
+        channel_link="https://t.me/example_channel",
+    )
+
+    async def scenario():
+        await app.private(OWNER_ID, "/start")
+        await app.press(OWNER_ID, "m:channel")
+
+        edit = next(
+            method
+            for method in reversed(app.session.sent)
+            if isinstance(method, EditMessageText)
+        )
+        buttons = edit.reply_markup.inline_keyboard
+        assert buttons[0][0].url == "https://t.me/example_channel"
+        assert buttons[-1][0].callback_data == "m:back"
+        assert not any(
+            isinstance(method, SendMessage) and method.text == "🔗 https://t.me/example_channel"
+            for method in app.session.sent
+        )
 
     asyncio.run(scenario())
 

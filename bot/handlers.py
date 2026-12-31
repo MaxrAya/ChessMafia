@@ -264,6 +264,14 @@ def _menu_back_keyboard() -> InlineKeyboardMarkup:
     )
 
 
+def _main_menu_back_button() -> list[InlineKeyboardButton]:
+    return [
+        InlineKeyboardButton(
+            text="◀️ В главное меню", callback_data="m:back", style="primary"
+        )
+    ]
+
+
 def _rules_keyboard() -> InlineKeyboardMarkup:
     """Разделы правил: каждый открывает свой короткий экран."""
     return InlineKeyboardMarkup(
@@ -394,7 +402,8 @@ async def _menu_edit(
 def _link_keyboard(url: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Открыть", url=url)],
+            [InlineKeyboardButton(text="Открыть", url=url, style="primary")],
+            _main_menu_back_button(),
         ]
     )
 
@@ -530,7 +539,11 @@ def create_router() -> Router:
         try:
             rooms.create_room(conn, message.chat.id)
         except RoomAlreadyExistsError:
-            await _safe_answer(message, get_text("public.room_exists"))
+            await _safe_answer(
+                message,
+                get_text("public.room_exists"),
+                reply_markup=_room_lobby_keyboard(),
+            )
             return
         # Сразу кнопки: вступить, статус и панель для админа.
         await _answer_event(
@@ -891,11 +904,19 @@ def create_router() -> Router:
                 else config.official_group_link
             )
             if link:
-                await callback.message.answer(
-                    f"🔗 {link}", reply_markup=_link_keyboard(link)
+                await _menu_edit(
+                    callback,
+                    f"🔗 {link}",
+                    _link_keyboard(link),
                 )
             else:
-                await callback.message.answer(get_text("private.link_pending"))
+                await _menu_edit(
+                    callback,
+                    get_text("private.link_pending"),
+                    InlineKeyboardMarkup(
+                        inline_keyboard=[_main_menu_back_button()]
+                    ),
+                )
             return
         if data == "m:find":
             await _send_find_rooms(callback, conn)

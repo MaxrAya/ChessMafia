@@ -252,6 +252,36 @@ def test_start_fails_when_dm_closed_and_owner_can_retry(conn, messenger):
         assert any(not msg.buttons for msg in messenger.to(row["user_id"]))
 
 
+def test_start_is_cancelled_if_role_delivery_fails(conn, messenger, monkeypatch):
+    service = GameService(conn, make_config(), messenger, random.Random(42))
+    room = rooms.create_room(conn, CHAT_ID)
+    for user_id in (1, 2, 3, 4):
+        rooms.join_room(conn, room.id, user_id, f"u{user_id}")
+
+    original_send = messenger.send
+
+    async def fail_role_delivery(chat_id, text, *, buttons=None):
+        if chat_id == 3 and "Ваша роль" in text:
+            return None
+        return await original_send(chat_id, text, buttons=buttons)
+
+    monkeypatch.setattr(messenger, "send", fail_role_delivery)
+
+    result = asyncio.run(service.start_game(CHAT_ID))
+
+    assert result.started is False
+    assert result.game_id is None
+    assert result.failed_user_ids == (3,)
+    assert db.fetch_active_game_by_chat(conn, CHAT_ID) is None
+    assert db.fetch_room(conn, room.id)["status"] == rooms.STATUS_OPEN
+    assert conn.execute("SELECT COUNT(*) FROM games").fetchone()[0] == 0
+    assert "отменён" in messenger.texts(CHAT_ID)[0]
+    assert all(
+        "партия не началась" in messenger.texts(user_id)[-1].casefold()
+        for user_id in (1, 2, 3, 4)
+    )
+
+
 def test_start_rejected_when_player_in_other_active_game(conn, messenger, monkeypatch):
     first_service, _ = start_game_with_roles(
         conn,

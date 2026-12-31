@@ -513,7 +513,8 @@ class GameService:
             )
             await asyncio.sleep(DM_SEND_DELAY)
 
-    async def _send_role_dms(self, game_id: int) -> None:
+    async def _send_role_dms(self, game_id: int) -> tuple[int, ...]:
+        failed_user_ids = []
         for row in db.fetch_game_players(self.conn, game_id):
             role_id = row["role_id"]
             text = self._text(
@@ -524,7 +525,9 @@ class GameService:
             )
             if not await self.messenger.send(row["user_id"], text):
                 logger.warning("Не доставлена роль игроку %s", row["user_id"])
+                failed_user_ids.append(row["user_id"])
             await asyncio.sleep(DM_SEND_DELAY)
+        return tuple(failed_user_ids)
 
     async def _send_eliminated_dms(self, rows: list, chat_id: int | None = None) -> None:
         for row in rows:
@@ -707,7 +710,25 @@ class GameService:
             db.update_room_status(self.conn, room.id, rooms.STATUS_CLOSED)
             db.update_room_phase(self.conn, room.id, "night")
 
-        await self._send_role_dms(game_id)
+        failed_role_user_ids = await self._send_role_dms(game_id)
+        if failed_role_user_ids:
+            with db.transaction(self.conn):
+                db.delete_game(self.conn, game_id)
+                db.update_room_status(self.conn, room.id, rooms.STATUS_OPEN)
+                db.update_room_phase(self.conn, room.id, "lobby")
+            for member in members:
+                await self.messenger.send(
+                    member.user_id,
+                    self._text("private.role_delivery_cancelled"),
+                )
+                await asyncio.sleep(DM_SEND_DELAY)
+            await self.messenger.send(
+                chat_id, self._text("public.role_delivery_failed")
+            )
+            return GameStartResult(
+                started=False,
+                failed_user_ids=failed_role_user_ids,
+            )
         await self.messenger.send(
             chat_id,
             self._text("public.game_started", count=len(current_members)),

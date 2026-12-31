@@ -383,6 +383,10 @@ def insert_game(
     return int(cur.lastrowid)
 
 
+def delete_game(conn: sqlite3.Connection, game_id: int) -> None:
+    conn.execute("DELETE FROM games WHERE id = ?", (game_id,))
+
+
 def fetch_game(conn: sqlite3.Connection, game_id: int) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM games WHERE id = ?", (game_id,)).fetchone()
 
